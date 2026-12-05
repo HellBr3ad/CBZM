@@ -1,0 +1,716 @@
+{
+  "info": {
+    "name": "Blockchain Lab 4",
+    "description": "Uruchomić jedną iterację na trzech świeżych węzłach.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Węzeł 1 | Rejestracja sąsiadów",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node1}}/nodes/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nodes\": [\n    \"{{node2}}\",\n    \"{{node3}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Dwóch sąsiadów\", () => pm.expect(data.total_nodes.length === 2 && !data.total_nodes.includes(pm.environment.get(\"node1\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Rejestracja sąsiadów",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node2}}/nodes/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nodes\": [\n    \"{{node1}}\",\n    \"{{node3}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Dwóch sąsiadów\", () => pm.expect(data.total_nodes.length === 2 && !data.total_nodes.includes(pm.environment.get(\"node2\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Rejestracja sąsiadów",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node3}}/nodes/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nodes\": [\n    \"{{node1}}\",\n    \"{{node2}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Dwóch sąsiadów\", () => pm.expect(data.total_nodes.length === 2 && !data.total_nodes.includes(pm.environment.get(\"node3\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Wydobycie wspólnego bloku 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": "{{node1}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Poprawna nagroda i PoW\", () => pm.expect(data.block.transactions[0].sender === \"0\" && data.hash.startsWith(\"0000\")).to.be.true);",
+              "pm.environment.set(\"owner\", data.block.transactions[0].recipient);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Wydobycie wspólnego bloku 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": "{{node1}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Poprawna nagroda i PoW\", () => pm.expect(data.block.transactions[0].sender === \"0\" && data.hash.startsWith(\"0000\")).to.be.true);",
+              "pm.environment.set(\"owner\", data.block.transactions[0].recipient);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Przyjęcie wspólnej historii",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{node2}}/nodes/resolve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Wspólny łańcuch o długości 3\", () => pm.expect(data.length === 3 && data.replaced === true).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Przyjęcie wspólnej historii",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{node3}}/nodes/resolve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Wspólny łańcuch o długości 3\", () => pm.expect(data.length === 3 && data.replaced === true).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Przelew do Bob",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node1}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{owner}}\",\n  \"recipient\": \"Bob\",\n  \"amount\": 0.25\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przelew trafi do bloku 4\", () => pm.expect(data.index === 4).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Przelew do Carol",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node1}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{owner}}\",\n  \"recipient\": \"Carol\",\n  \"amount\": 0.75\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przelew trafi do bloku 4\", () => pm.expect(data.index === 4).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Przelew do Eve",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node1}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{owner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": 0.1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przelew trafi do bloku 4\", () => pm.expect(data.index === 4).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Przelew do Dave",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node2}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{owner}}\",\n  \"recipient\": \"Dave\",\n  \"amount\": 1.4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przelew trafi do bloku 4\", () => pm.expect(data.index === 4).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Przelew do Eve",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{node2}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{owner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": 0.1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przelew trafi do bloku 4\", () => pm.expect(data.index === 4).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Wydobycie bloku widelca 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": "{{node1}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Skrót spełnia PoW\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(data.hash)).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Wydobycie bloku widelca 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": "{{node2}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Skrót spełnia PoW\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(data.hash)).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Wydobycie bloku widelca 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}"
+          }
+        ],
+        "url": "{{node2}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Skrót spełnia PoW\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(data.hash)).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Łańcuch przed konsensusem",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node1}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Oczekiwana długość\", () => pm.expect(data.length === 4 && data.chain.length === data.length).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Łańcuch przed konsensusem",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node2}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Oczekiwana długość\", () => pm.expect(data.length === 5 && data.chain.length === data.length).to.be.true);",
+              "pm.environment.set(\"winner\", JSON.stringify(data.chain));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Łańcuch przed konsensusem",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node3}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Oczekiwana długość\", () => pm.expect(data.length === 3 && data.chain.length === data.length).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Konsensus",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{node1}}/nodes/resolve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przyjęcie zwycięskiej historii\", () => pm.expect(data.replaced === true && data.length === 5 && JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Konsensus",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{node2}}/nodes/resolve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przyjęcie zwycięskiej historii\", () => pm.expect(data.replaced === false && data.length === 5 && JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Konsensus",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{node3}}/nodes/resolve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Przyjęcie zwycięskiej historii\", () => pm.expect(data.replaced === true && data.length === 5 && JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Łańcuch po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node1}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Łańcuch zgodny ze zwycięską gałęzią\", () => pm.expect(JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 1 | Pula po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node1}}/transactions/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Zawartość puli\", () => pm.expect(data.count === 1 && data.transactions[0].recipient === \"Bob\" && data.transactions[0].amount === 0.25).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Łańcuch po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node2}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Łańcuch zgodny ze zwycięską gałęzią\", () => pm.expect(JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 2 | Pula po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node2}}/transactions/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Zawartość puli\", () => pm.expect(data.count === 0 && data.transactions.length === 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Łańcuch po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node3}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Łańcuch zgodny ze zwycięską gałęzią\", () => pm.expect(JSON.stringify(data.chain) === pm.environment.get(\"winner\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Węzeł 3 | Pula po konsensusie",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{node3}}/transactions/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Zawartość puli\", () => pm.expect(data.count === 0 && data.transactions.length === 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
