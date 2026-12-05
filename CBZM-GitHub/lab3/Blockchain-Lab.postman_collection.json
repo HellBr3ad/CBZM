@@ -1,0 +1,680 @@
+{
+  "info": {
+    "name": "Blockchain Lab",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Lab 3. Uruchom od pierwszego żądania przez 5 iteracji z włączonym miejscowym kluczem API."
+  },
+  "item": [
+    {
+      "name": "01 Odczyt stanu początkowego",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Długość i blok genezy\", () => pm.expect(json.length === json.chain.length && json.chain[0].index === 1).to.be.true);",
+              "pm.environment.set(\"startLength\", json.length); pm.environment.unset(\"lastHash\");",
+              "pm.environment.set(\"newBlocks\", \"[]\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Wydobycie nagrody 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Skrót rozpoczyna się od czterech zer\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(json.hash)).to.be.true);",
+              "pm.test(\"Nagroda coinbase jest pierwsza\", () => pm.expect(json.block.transactions[0].sender === \"0\" && json.block.transactions[0].amount === 1).to.be.true);",
+              "pm.environment.set(\"miner\", json.block.transactions[0].recipient); pm.environment.set(\"lastHash\", json.hash);",
+              "const recorded = JSON.parse(pm.environment.get(\"newBlocks\")); recorded.push({ index: json.block.index, hash: json.hash, previous: json.block.previous_hash }); pm.environment.set(\"newBlocks\", JSON.stringify(recorded));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Wydobycie nagrody 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Skrót rozpoczyna się od czterech zer\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(json.hash)).to.be.true);",
+              "pm.test(\"Nagroda coinbase jest pierwsza\", () => pm.expect(json.block.transactions[0].sender === \"0\" && json.block.transactions[0].amount === 1).to.be.true);",
+              "pm.test(\"Powiązanie z poprzednim blokiem\", () => pm.expect(json.block.previous_hash === pm.environment.get(\"lastHash\")).to.be.true);",
+              "pm.environment.set(\"miner\", json.block.transactions[0].recipient); pm.environment.set(\"lastHash\", json.hash);",
+              "const recorded = JSON.parse(pm.environment.get(\"newBlocks\")); recorded.push({ index: json.block.index, hash: json.hash, previous: json.block.previous_hash }); pm.environment.set(\"newBlocks\", JSON.stringify(recorded));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Wydobycie nagrody 3",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Skrót rozpoczyna się od czterech zer\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(json.hash)).to.be.true);",
+              "pm.test(\"Nagroda coinbase jest pierwsza\", () => pm.expect(json.block.transactions[0].sender === \"0\" && json.block.transactions[0].amount === 1).to.be.true);",
+              "pm.test(\"Powiązanie z poprzednim blokiem\", () => pm.expect(json.block.previous_hash === pm.environment.get(\"lastHash\")).to.be.true);",
+              "pm.environment.set(\"miner\", json.block.transactions[0].recipient); pm.environment.set(\"lastHash\", json.hash);",
+              "const recorded = JSON.parse(pm.environment.get(\"newBlocks\")); recorded.push({ index: json.block.index, hash: json.hash, previous: json.block.previous_hash }); pm.environment.set(\"newBlocks\", JSON.stringify(recorded));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Przelew do Bob",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Bob\",\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test(\"Poprawny numer przyszłego bloku\", () => pm.expect(json.index === Number(pm.environment.get(\"startLength\")) + 4 && typeof json.message === \"string\").to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Przelew do Carol",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Carol\",\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test(\"Poprawny numer przyszłego bloku\", () => pm.expect(json.index === Number(pm.environment.get(\"startLength\")) + 4 && typeof json.message === \"string\").to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Przelew do Dave",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Dave\",\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test(\"Poprawny numer przyszłego bloku\", () => pm.expect(json.index === Number(pm.environment.get(\"startLength\")) + 4 && typeof json.message === \"string\").to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Pula przed wydobyciem",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/transactions/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Trzy oczekujące przelewy\", () => pm.expect(json.count === 3 && json.transactions.length === 3).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Wydobycie bloku z przelewami",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Skrót rozpoczyna się od czterech zer\", () => pm.expect(/^0000[0-9a-f]{60}$/.test(json.hash)).to.be.true);",
+              "pm.test(\"Nagroda coinbase jest pierwsza\", () => pm.expect(json.block.transactions[0].sender === \"0\" && json.block.transactions[0].amount === 1).to.be.true);",
+              "pm.test(\"Powiązanie z poprzednim blokiem\", () => pm.expect(json.block.previous_hash === pm.environment.get(\"lastHash\")).to.be.true);",
+              "pm.test(\"Blok zawiera trzy zamówione przelewy\", () => pm.expect(json.block.transactions.length === 4 && json.block.transactions.slice(1).every((tx, i) => tx.sender === pm.environment.get(\"miner\") && tx.recipient === [\"Bob\", \"Carol\", \"Dave\"][i] && tx.amount === 1)).to.be.true);",
+              "pm.environment.set(\"minedIndex\", json.block.index);",
+              "pm.environment.set(\"miner\", json.block.transactions[0].recipient); pm.environment.set(\"lastHash\", json.hash);",
+              "const recorded = JSON.parse(pm.environment.get(\"newBlocks\")); recorded.push({ index: json.block.index, hash: json.hash, previous: json.block.previous_hash }); pm.environment.set(\"newBlocks\", JSON.stringify(recorded));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Odczyt łańcucha po wydobyciu",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/chain"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Cztery nowe bloki i trzy przelewy\", () => pm.expect(json.length === Number(pm.environment.get(\"startLength\")) + 4 && json.chain.length === json.length && json.chain[json.length - 1].transactions.length === 4).to.be.true);",
+              "pm.test(\"Nowe powiązania i przelewy zgodne z odpowiedzią kopania\", () => pm.expect(json.chain[json.length - 1].index === Number(pm.environment.get(\"minedIndex\")) && json.chain[json.length - 1].transactions.slice(1).every((tx, i) => tx.recipient === [\"Bob\", \"Carol\", \"Dave\"][i] && tx.amount === 1) && json.chain.slice(-4).every((block, i) => block.index === json.length - 3 + i && /^[0-9a-f]{64}$/.test(block.previous_hash))).to.be.true);",
+              "const recorded = JSON.parse(pm.environment.get(\"newBlocks\"));",
+              "pm.test(\"Łańcuch zawiera zgodne odwołania wszystkich czterech bloków\", () => {",
+              "    for (const [i, expected] of recorded.entries()) {",
+              "        const actual = json.chain[expected.index - 1];",
+              "        pm.expect(actual.previous_hash).to.eql(expected.previous);",
+              "        if (i > 0) pm.expect(actual.previous_hash).to.eql(recorded[i - 1].hash);",
+              "    }",
+              "    pm.expect(recorded.length).to.eql(4);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Pula po wydobyciu",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/transactions/pending"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Pusta pula\", () => pm.expect(json.count === 0 && json.transactions.length === 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Odczyt pojedynczego bloku",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/block/{{minedIndex}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"Skrót i numer wydobytego bloku\", () => pm.expect(json.hash === pm.environment.get(\"lastHash\") && json.block.index === Number(pm.environment.get(\"minedIndex\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Brak wskazanego bloku",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/block/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Brak pola",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Eve\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Kwota ujemna",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": -100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Kwota tekstowa",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": \"abc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Bardzo duża kwota",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": 1e+50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Ten sam adres",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"{{miner}}\",\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Niepoprawny JSON",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sender\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Walidacja | Dodatkowe pole",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/transactions/new",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sender\": \"{{miner}}\",\n  \"recipient\": \"Eve\",\n  \"amount\": 1,\n  \"note\": \"test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Klucz API | Brak nagłówka",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Klucz API | Niepoprawny klucz",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "invalid-lab-key",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test(\"Czytelny komunikat błędu\", () => pm.expect(typeof json.error === \"string\" && json.error.length > 0).to.be.true);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
